@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Farmer Assist AI — Officer Supply Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body class="bg-slate-100 text-slate-900 antialiased min-h-screen">
+  <!-- Firebase Placeholder / Local Demo Mode Banner -->
+  <div id="demo-banner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-1.5 text-xs text-amber-900">
+    <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-3">
+      <p>
+        <strong>Local Demo Mode active:</strong> Firebase placeholders detected in
+        <code class="px-1 py-0.5 bg-amber-100 rounded font-mono text-[11px]">dashboard/js/firebase-config.js</code>.
+        Syncing across tabs on this device via <span class="font-semibold">BroadcastChannel + localStorage</span>.
+      </p>
+      <button id="dismiss-demo-banner" type="button" class="text-amber-800 hover:text-amber-950 font-semibold shrink-0">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- Top Command Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-emerald-700 text-white flex items-center justify-center font-extrabold text-base shadow-sm">
+          FA
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-extrabold tracking-tight text-slate-900">
+              Farmer Assist AI — Officer Supply Dashboard
+            </h1>
+            <span id="sync-mode-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+              Connecting...
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500">
+            26-District Andhra Pradesh Crop Supply-Demand Intelligence &amp; Voice Advisory
+          </p>
+        </div>
+      </div>
+
+      <!-- Pulsing Live Call Indicator Banner -->
+      <div id="live-call-banner" class="hidden items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-md live-call-pulse">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-200 animate-ping"></span>
+        <span id="live-call-text">LIVE CALL: Farmer connected</span>
+      </div>
+
+      <!-- Command Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-sync-ecrop" type="button" title="Simulated Sandbox Registry Feed (official AP e-Crop requires government auth)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 active:scale-[0.99] transition shadow-sm">
+          <span>Sync e-Crop API</span>
+          <span class="px-1.5 py-0.2 rounded bg-sky-800/70 text-[10px] font-bold uppercase tracking-wide">Sandbox</span>
+        </button>
+        <button id="btn-sync-agmarknet" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 active:scale-[0.99] transition shadow-sm">
+          <span>Sync Agmarknet Prices</span>
+        </button>
+        <button id="btn-fetch-weather" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-[0.99] transition shadow-sm">
+          <span>Fetch Weather &amp; Soil</span>
+        </button>
+        <button id="btn-reset-demo" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 text-slate-800 hover:bg-slate-300 active:scale-[0.99] transition">
+          <span>Reset Demo Data</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1600px] mx-auto px-4 py-3.5 space-y-3.5">
+    <!-- Section 1: Dynamic Regional / District Crop Risk Cards -->
+    <section aria-label="Regional Crop Saturation Cards">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">District Crop Supply &amp; Risk Cards</h2>
+          <span id="cards-context-pill" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">Eluru • Central &amp; Godavari Delta</span>
+        </div>
+        <span class="text-[11px] text-slate-400">MoA APY District Baseline + Live District Tracking</span>
+      </div>
+      <div id="crop-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+    </section>
+
+    <!-- Section 2: Interactive 26-District AP Map & Dynamic District Supply-Demand Explorer -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-3.5" aria-label="Andhra Pradesh District Map and Explorer">
+      <!-- Left Column: Interactive 26-District AP SVG Map -->
+      <div class="lg:col-span-6 bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">
+              Andhra Pradesh 26-District Crop Risk Map
+            </h2>
+            <p class="text-[11px] text-slate-500">
+              Click any district to inspect APY crops, mandi prices &amp; live Open-Meteo weather/soil
+            </p>
+          </div>
+          <div class="flex items-center gap-2.5 text-[11px] text-slate-600">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>Safe &lt;80%</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block"></span>Watch 80–100%</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-red-500 inline-block"></span>Glut &gt;100%</span>
+          </div>
+        </div>
+
+        <!-- Region Filter Pills -->
+        <div id="region-filter-pills" class="flex flex-wrap items-center gap-1.5 mb-2.5"></div>
+
+        <!-- Self-Contained Interactive AP 26-District SVG Map -->
+        <div class="relative rounded-xl border border-slate-200 bg-sky-50/50 overflow-hidden flex-1 min-h-[340px] flex items-center justify-center p-2">
+          <svg id="ap-district-svg" viewBox="0 0 510 430" class="w-full h-auto max-h-[375px] select-none" role="img" aria-label="Interactive 26-District Map of Andhra Pradesh"></svg>
+        </div>
+      </div>
+
+      <!-- Right Column: Dynamic District Detail Panel -->
+      <div id="district-detail-panel" class="lg:col-span-6 bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 id="detail-district-name" class="text-base font-extrabold text-slate-900">Eluru District</h2>
+                <span id="detail-region-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-teal-800 border border-teal-200">Central &amp; Godavari Delta</span>
+                <span id="detail-soil-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Red Sandy Loam (Chalka)</span>
+                <span id="detail-zone-badge" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">Krishna-Godavari Zone (NARP)</span>
+                <span id="detail-caller-pill" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">Active Caller Focus</span>
+              </div>
+              <p id="detail-belt" class="text-xs text-slate-500 mt-0.5">Pothavarappadu / Agiripalli / Nuzvid Belt</p>
+            </div>
+            <span id="detail-risk-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold border bg-amber-100 text-amber-800 border-amber-200">WATCH</span>
+          </div>
+
+          <p id="detail-summary" class="mt-2 text-xs text-slate-700 bg-slate-50 rounded-lg px-3 py-2 border border-slate-200/70">
+            Loading regional supply &amp; demand summary...
+          </p>
+
+          <!-- District Major Crops + Supply/Demand + Best vs Local Market -->
+          <div class="mt-2.5">
+            <div class="flex items-center justify-between mb-1.5">
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Major Crops (MoA APY District Baseline) — Supply vs. Safe Limit &amp; Market Rates
+              </h3>
+              <span id="detail-market-source" class="text-[10px] font-semibold text-slate-500">AP Mandi Feed</span>
+            </div>
+            <div id="detail-crops-list" class="space-y-2 max-h-[265px] overflow-y-auto thin-scroll pr-1"></div>
+          </div>
+        </div>
+
+        <div class="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <span id="detail-coords">Coordinates: 16.71°N, 81.10°E</span>
+          <span>Click any district on the map to refresh Weather, Soil &amp; APMC rates</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Analytics Chart + Live Open-Meteo Weather & Soil + Officer Entry -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+      <!-- Left (6 cols): Chart.js Saturation Chart -->
+      <div class="lg:col-span-6 bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-sm font-bold text-slate-900">
+                Verified Standing Acres + Pre-Sowing Voice Intent vs. Safe Regional Limit
+              </h2>
+              <span id="chart-context-pill" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-50 text-teal-800 border border-teal-200">Eluru</span>
+            </div>
+            <p class="text-[11px] text-slate-500">
+              Solid bars = MoA APY District Baseline + Verified • Amber = Real Pre-Sowing Voice Intent
+            </p>
+          </div>
+        </div>
+        <div class="relative flex-1 min-h-[260px]">
+          <canvas id="saturation-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Right (6 cols): 2x2 Weather, Soil, Safer Crops & Officer Entry -->
+      <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Live Weather & Spray Card -->
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Live Open-Meteo Weather
+                </h2>
+                <p id="weather-updated" class="text-[11px] text-slate-400 mt-0.5">Loading...</p>
+              </div>
+              <span id="weather-spray-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold border bg-emerald-100 text-emerald-800 border-emerald-300">
+                GO
+              </span>
+            </div>
+
+            <div class="mt-2 grid grid-cols-4 gap-1.5 text-center">
+              <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-100">
+                <div class="text-[10px] text-slate-500">Temp</div>
+                <div id="weather-temp" class="text-xs font-bold text-slate-900 tabular-nums">--°C</div>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-100">
+                <div class="text-[10px] text-slate-500">Wind</div>
+                <div id="weather-wind" class="text-xs font-bold text-slate-900 tabular-nums">-- km/h</div>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-100">
+                <div class="text-[10px] text-slate-500">Rain</div>
+                <div id="weather-rain" class="text-xs font-bold text-slate-900 tabular-nums">--%</div>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-100">
+                <div class="text-[10px] text-slate-500">RH</div>
+                <div id="weather-humidity" class="text-xs font-bold text-slate-900 tabular-nums">--%</div>
+              </div>
+            </div>
+          </div>
+
+          <p id="weather-advisory" class="mt-2 text-[11px] text-slate-700 leading-snug">
+            Fetching live forecast...
+          </p>
+        </div>
+
+        <!-- Live Soil Moisture & Irrigation Card -->
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Live Soil &amp; Irrigation
+                </h2>
+                <p id="soil-updated" class="text-[11px] text-slate-400 mt-0.5">Loading...</p>
+              </div>
+              <span id="soil-irrigation-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold border bg-sky-100 text-sky-800 border-sky-300">
+                LIGHT WATER
+              </span>
+            </div>
+
+            <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <span id="soil-type-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Red Sandy Loam (Chalka)</span>
+              <span id="soil-zone-badge" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-700 border border-slate-200">Krishna-Godavari Zone</span>
+            </div>
+
+            <div class="mt-2 grid grid-cols-4 gap-1.5 text-center">
+              <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-100">
+                <div class="text-[10px] text-slate-500">Surface</div>
+                <div id="soil-surface" class="text-xs font-bold text-slate-900 tabular-nums">--%</div>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-100">
+                <div class="text-[10px] text-slate-500">Root</div>
+                <div id="soil-root" class="text-xs font-bold text-slate-900 tabular-nums">--%</div>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-100">
+                <div class="text-[10px] text-slate-500">Temp</div>
+                <div id="soil-temp" class="text-xs font-bold text-slate-900 tabular-nums">--°C</div>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-100">
+                <div class="text-[10px] text-slate-500">ET0</div>
+                <div id="soil-et0" class="text-xs font-bold text-slate-900 tabular-nums">-- mm</div>
+              </div>
+            </div>
+
+            <div class="mt-1.5 grid grid-cols-4 gap-1.5 text-center">
+              <div class="bg-amber-50/50 rounded-lg p-1.5 border border-amber-100">
+                <div class="text-[10px] text-slate-500">Soil pH</div>
+                <div id="soil-ph" class="text-xs font-bold text-slate-900 tabular-nums">--</div>
+              </div>
+              <div class="bg-amber-50/50 rounded-lg p-1.5 border border-amber-100">
+                <div class="text-[10px] text-slate-500">Sand / Clay</div>
+                <div id="soil-texture" class="text-[11px] font-bold text-slate-900 tabular-nums">-- / --%</div>
+              </div>
+              <div class="bg-amber-50/50 rounded-lg p-1.5 border border-amber-100">
+                <div class="text-[10px] text-slate-500">Org. Carbon</div>
+                <div id="soil-soc" class="text-xs font-bold text-slate-900 tabular-nums">--</div>
+              </div>
+              <div class="bg-amber-50/50 rounded-lg p-1.5 border border-amber-100">
+                <div class="text-[10px] text-slate-500">Retention</div>
+                <div id="soil-retention" class="text-xs font-bold text-slate-900">--</div>
+              </div>
+            </div>
+          </div>
+
+          <p id="soil-advisory" class="mt-2 text-[11px] text-slate-700 leading-snug">
+            Fetching live soil moisture &amp; ET0...
+          </p>
+        </div>
+
+        <!-- Auto-Recommended Safer Crops Card -->
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Auto-Recommended Safer Crops
+            </h2>
+            <span id="safer-context-pill" class="text-[10px] font-semibold text-emerald-700">Eluru</span>
+          </div>
+          <div id="safer-crops-list" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Quick Officer / Field Entry Form -->
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Log District Crop Acres
+            </h2>
+            <span id="officer-district-pill" class="text-[10px] font-semibold text-teal-700">Eluru</span>
+          </div>
+          <form id="officer-entry-form" class="grid grid-cols-12 gap-2 items-end">
+            <div class="col-span-6">
+              <label for="officer-village" class="block text-[10px] font-semibold text-slate-500 mb-0.5">Village / Town</label>
+              <select id="officer-village" class="w-full px-2 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+            </div>
+            <div class="col-span-6">
+              <label for="officer-crop" class="block text-[10px] font-semibold text-slate-500 mb-0.5">District Crop</label>
+              <select id="officer-crop" class="w-full px-2 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+            </div>
+            <div class="col-span-7">
+              <label for="officer-source" class="block text-[10px] font-semibold text-slate-500 mb-0.5">Entry Source</label>
+              <select id="officer-source" class="w-full px-2 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="Voice Call">Voice / Phone Intent</option>
+                <option value="Officer">Officer Verified</option>
+              </select>
+            </div>
+            <div class="col-span-5">
+              <label for="officer-acres" class="block text-[10px] font-semibold text-slate-500 mb-0.5">Acres</label>
+              <input id="officer-acres" type="number" min="1" max="500" placeholder="10" required class="w-full px-2 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums" />
+            </div>
+            <div class="col-span-12">
+              <button type="submit" class="w-full py-1.5 rounded-lg text-xs font-bold bg-teal-700 text-white hover:bg-teal-800 active:scale-[0.99] transition">
+                Log District Acres
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Bottom Tables Row -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-3.5">
+      <!-- Live Market & MSP Compact Strip -->
+      <div class="xl:col-span-6 bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Live Market &amp; 2026–27 MSP Strip</h2>
+            <p class="text-[11px] text-slate-500">Edit any Modal Price inline to sync live with Voice Agent</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="market-source-badge" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">Cached AP Mandi Feed</span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">CACP 2026–27 Official MSP</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto thin-scroll">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="py-1.5 pr-3">Crop</th>
+                <th class="py-1.5 px-3">Local Modal (Inline Edit)</th>
+                <th class="py-1.5 px-3">Best Nearby Yard</th>
+                <th class="py-1.5 px-3">Arrival Trend</th>
+                <th class="py-1.5 pl-3">MSP Gap</th>
+              </tr>
+            </thead>
+            <tbody id="market-table-body" class="text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Live Sowing & Pre-Sowing Intent Table -->
+      <div class="xl:col-span-6 bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Live Sowing &amp; Pre-Sowing Intent Log</h2>
+            <p class="text-[11px] text-slate-500">Newest entries first • One-click verify promotes Voice Intent to Verified Acres</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">e-Crop: Sandbox Registry Feed</span>
+            <span id="records-count" class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 tabular-nums">0 entries</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto max-h-[210px] overflow-y-auto thin-scroll">
+          <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 bg-white">
+              <tr class="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="py-1.5 pr-3">Time</th>
+                <th class="py-1.5 px-3">Village</th>
+                <th class="py-1.5 px-3">Crop</th>
+                <th class="py-1.5 px-3">Acres</th>
+                <th class="py-1.5 px-3">Source</th>
+                <th class="py-1.5 px-3">Status</th>
+                <th class="py-1.5 pl-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="records-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script type="module" src="./js/dashboard.js?v=11"></script>
+</body>
+</html>

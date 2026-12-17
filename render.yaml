@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: farmer-assist-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DATA_GOV_API_KEY
+        sync: false
+      - key: FIREBASE_DATABASE_URL
+        value: https://agri-ivr-default-rtdb.asia-southeast1.firebasedatabase.app
+      - key: AGRI_ADMIN_TOKEN
+        sync: false
+      - key: AGRI_MAX_CALLS
+        value: "5"

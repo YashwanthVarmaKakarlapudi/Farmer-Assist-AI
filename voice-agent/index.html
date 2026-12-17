@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#064e3b">
+<title>Farmer Assist AI</title>
+<style>
+:root{
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --emerald-950:#022c22;
+  --emerald-900:#064e3b;
+  --emerald-800:#065f46;
+  --emerald-700:#047857;
+  --emerald-600:#059669;
+  --emerald-500:#10b981;
+  --emerald-400:#34d399;
+  --slate-950:#020617;
+  --slate-900:#0f172a;
+  --slate-800:#1e293b;
+  --slate-700:#334155;
+  --slate-500:#64748b;
+  --slate-400:#94a3b8;
+  --slate-200:#e2e8f0;
+  --slate-100:#f1f5f9;
+  --red-600:#dc2626;
+  --red-500:#ef4444;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{
+  margin:0;height:100%;
+  background:radial-gradient(circle at 20% 15%,#ecfdf5 0%,#e2e8f0 48%,#cbd5e1 100%);
+  color:var(--slate-900);
+}
+.stage{
+  min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:14px;
+}
+
+/* Modern Smartphone Chassis */
+.phone-chassis{
+  width:100%;max-width:392px;height:min(820px,calc(100dvh - 28px));
+  background:linear-gradient(145deg,#1e293b,#0f172a 55%,#020617);
+  border-radius:46px;padding:11px;
+  box-shadow:
+    0 28px 65px -15px rgba(15,23,42,.45),
+    0 0 0 1px rgba(255,255,255,.14) inset,
+    0 0 0 3px rgba(15,23,42,.85);
+  display:flex;flex-direction:column;position:relative;
+}
+.phone-screen{
+  flex:1;min-height:0;border-radius:36px;overflow:hidden;
+  display:flex;flex-direction:column;position:relative;
+  background:#f8fafc;
+}
+.phone-screen.screen-dark{
+  background:#022c22;
+}
+
+/* Top Status Bar & Dynamic Notch */
+.status-bar{
+  position:relative;z-index:20;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 22px 8px;font-size:12px;font-weight:700;
+  letter-spacing:.01em;flex-shrink:0;transition:color .2s;
+}
+.status-bar.light-text{color:#f8fafc}
+.status-bar.dark-text{color:#0f172a}
+.notch{
+  position:absolute;left:50%;top:8px;transform:translateX(-50%);
+  width:104px;height:24px;border-radius:9999px;background:#020617;
+  display:flex;align-items:center;justify-content:flex-end;padding-right:9px;
+  box-shadow:0 1px 3px rgba(0,0,0,.35);
+}
+.notch-cam{
+  width:9px;height:9px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#38bdf8,#0f172a 70%);
+  border:1px solid rgba(255,255,255,.15);
+}
+.status-icons{display:flex;align-items:center;gap:6px;font-size:11px}
+.signal-bars{display:inline-flex;align-items:flex-end;gap:1.5px;height:10px}
+.signal-bars span{width:2.5px;border-radius:1px;background:currentColor}
+.signal-bars span:nth-child(1){height:4px}
+.signal-bars span:nth-child(2){height:6px}
+.signal-bars span:nth-child(3){height:8px}
+.signal-bars span:nth-child(4){height:10px}
+.battery{
+  width:20px;height:10px;border:1.4px solid currentColor;border-radius:3px;
+  padding:1px;display:inline-flex;align-items:center;position:relative;
+}
+.battery::after{
+  content:"";position:absolute;right:-3.5px;top:2.5px;width:2px;height:4px;
+  border-radius:0 1px 1px 0;background:currentColor;
+}
+.battery-fill{width:85%;height:100%;background:currentColor;border-radius:1px}
+
+/* Screen Containers */
+.views{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.view{
+  flex:1;min-height:0;display:flex;flex-direction:column;
+  animation:fadeIn .18s ease-out;
+}
+@keyframes fadeIn{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* Home Indicator */
+.home-bar-wrap{
+  position:relative;z-index:20;height:20px;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.home-bar{
+  width:118px;height:4px;border-radius:9999px;background:rgba(15,23,42,.25);cursor:pointer;
+  transition:background .2s;
+}
+.screen-dark .home-bar{background:rgba(248,250,252,.35)}
+
+/* ================= SCREEN 1: HOME SCREEN ================= */
+.launcher{
+  background:
+    radial-gradient(circle at 80% 18%,rgba(16,185,129,.38),transparent 45%),
+    radial-gradient(circle at 18% 72%,rgba(4,120,87,.52),transparent 52%),
+    linear-gradient(165deg,#022c22 0%,#064e3b 45%,#0f172a 100%);
+  color:#f8fafc;padding:24px 22px 14px;justify-content:space-between;
+}
+.lock-widget{text-align:center;margin-top:8px}
+.lock-date{font-size:13px;font-weight:600;color:#a7f3d0;letter-spacing:.02em}
+.lock-clock{
+  font-size:58px;font-weight:700;letter-spacing:-.03em;line-height:1.05;margin:4px 0 12px;
+  font-variant-numeric:tabular-nums;color:#ffffff;
+  text-shadow:0 4px 18px rgba(0,0,0,.25);
+}
+.ready-pill{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:9999px;
+  background:rgba(255,255,255,.12);border:1px solid rgba(167,243,208,.3);
+  backdrop-filter:blur(10px);font-size:12px;font-weight:600;color:#ecfdf5;
+}
+.ready-dot{
+  width:8px;height:8px;border-radius:50%;background:#34d399;
+  box-shadow:0 0 0 3px rgba(52,211,153,.25);
+}
+
+.home-center-card{
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);
+  backdrop-filter:blur(14px);border-radius:22px;padding:16px;margin:auto 0 18px;
+}
+.home-center-card h2{margin:0 0 4px;font-size:15px;font-weight:700;color:#ffffff}
+.home-center-card p{margin:0;font-size:12px;line-height:1.45;color:#d1fae5}
+
+.app-grid{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:18px;padding:6px 16px 10px;
+}
+.app-tile{
+  background:transparent;border:0;color:#f8fafc;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px;
+  transition:transform .12s;
+}
+.app-tile:active{transform:scale(.94)}
+.app-squircle{
+  width:68px;height:68px;border-radius:20px;display:grid;place-items:center;
+  box-shadow:0 12px 24px -6px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.22) inset;
+}
+.squircle-phone{background:linear-gradient(145deg,#10b981,#047857)}
+.squircle-contacts{background:linear-gradient(145deg,#14b8a6,#0f766e)}
+.app-label{font-size:12px;font-weight:600;color:#f8fafc;text-shadow:0 1px 4px rgba(0,0,0,.4)}
+
+/* ================= SCREEN 2: PHONE / CONTACTS ================= */
+.contacts-view{
+  background:#f8fafc;color:var(--slate-900);padding:8px 16px 12px;overflow-y:auto;
+}
+.app-header{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:4px 2px 12px;border-bottom:1px solid var(--slate-200);
+}
+.icon-btn{
+  border:1px solid var(--slate-200);background:#ffffff;color:var(--slate-700);
+  border-radius:9999px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;min-height:32px;
+}
+.icon-btn:hover{background:var(--slate-100)}
+.app-title{margin:0;font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--slate-900)}
+.section-kicker{
+  margin:14px 4px 8px;font-size:11px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.06em;color:var(--slate-500);
+}
+.contact-card{
+  width:100%;text-align:left;background:#ffffff;border:1px solid #d1fae5;
+  border-radius:20px;padding:16px;cursor:pointer;
+  display:flex;align-items:center;gap:14px;
+  box-shadow:0 6px 18px -6px rgba(4,120,87,.16);
+  transition:transform .12s,box-shadow .15s,border-color .15s;
+}
+.contact-card:hover{border-color:#10b981;box-shadow:0 10px 24px -6px rgba(4,120,87,.24)}
+.contact-card:active{transform:scale(.985)}
+.contact-avatar{
+  width:56px;height:56px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(145deg,#d1fae5,#a7f3d0);border:2px solid #34d399;
+  display:grid;place-items:center;font-size:26px;
+}
+.contact-meta{flex:1;min-width:0}
+.contact-name-row{display:flex;align-items:center;gap:6px}
+.contact-name{font-size:16px;font-weight:800;color:var(--slate-900)}
+.verified-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:16px;height:16px;border-radius:50%;background:var(--emerald-600);color:#fff;flex-shrink:0;
+}
+.contact-sub{font-size:12px;font-weight:600;color:var(--emerald-700);margin-top:2px}
+.contact-sync{font-size:11px;color:var(--slate-500);margin-top:3px}
+.call-fab{
+  width:46px;height:46px;border-radius:50%;flex-shrink:0;border:0;
+  background:linear-gradient(145deg,#10b981,#047857);color:#fff;
+  display:grid;place-items:center;box-shadow:0 6px 14px rgba(5,150,105,.35);
+}
+
+.services-hint{
+  margin-top:14px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:16px;
+  padding:12px 14px;font-size:12px;color:#065f46;
+}
+.services-hint strong{display:block;font-size:12px;color:#064e3b;margin-bottom:5px}
+.services-hint ul{margin:0;padding-left:16px}
+.services-hint li{margin:2px 0;line-height:1.35}
+
+.recent-card{
+  width:100%;margin-top:4px;background:#ffffff;border:1px solid var(--slate-200);
+  border-radius:14px;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;
+  font-size:13px;font-weight:600;color:var(--slate-800);cursor:pointer;
+}
+.recent-card:hover{background:#f1f5f9}
+.recent-meta{font-size:11px;color:var(--slate-500);font-weight:500}
+
+.prefs-drawer{
+  margin-top:12px;background:#ffffff;border:1px solid var(--slate-200);
+  border-radius:16px;padding:12px 14px;font-size:12px;
+}
+.prefs-drawer label{display:block;margin:8px 0;font-weight:600;color:var(--slate-700)}
+.prefs-drawer input:not([type=checkbox]),.prefs-drawer select{
+  width:100%;margin-top:3px;padding:7px 10px;border:1px solid #cbd5e1;
+  border-radius:10px;background:#f8fafc;font:inherit;font-size:12px;color:var(--slate-900);
+}
+.check-row{display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-weight:500;font-size:11px;color:var(--slate-700);cursor:pointer}
+.check-row input{accent-color:var(--emerald-600);margin-top:2px}
+
+/* ================= SCREEN 3: ACTIVE IN-CALL ================= */
+.incall-view{
+  background:
+    radial-gradient(circle at 50% 28%,rgba(16,185,129,.22),transparent 54%),
+    linear-gradient(180deg,#062a20 0%,#061816 48%,#020617 100%);
+  color:#f8fafc;padding:18px 20px 18px;justify-content:space-between;align-items:center;text-align:center;
+}
+.incall-top{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px}
+.incall-kicker{
+  font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6ee7b7;
+}
+.incall-name{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;color:#ffffff}
+.incall-timer{
+  font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:#d1fae5;margin:0;
+}
+.district-pill{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:9999px;
+  background:rgba(16,185,129,.16);border:1px solid rgba(52,211,153,.35);
+  color:#a7f3d0;font-size:11px;font-weight:600;margin-top:2px;
+}
+
+/* Avatar + Animated Voice Rings */
+.voice-stage{
+  position:relative;width:190px;height:190px;display:grid;place-items:center;margin:8px 0;
+}
+.pulse-ring{
+  position:absolute;border-radius:50%;pointer-events:none;
+  border:2px solid rgba(52,211,153,.35);background:rgba(16,185,129,.06);
+  transition:transform .16s ease-out,opacity .2s,border-color .2s;
+}
+.ring-1{width:128px;height:128px}
+.ring-2{width:158px;height:158px;border-color:rgba(52,211,153,.2)}
+.ring-3{width:188px;height:188px;border-color:rgba(52,211,153,.1)}
+
+.voice-stage.speaking .ring-1{animation:aiPulse 1.35s ease-in-out infinite}
+.voice-stage.speaking .ring-2{animation:aiPulse 1.35s ease-in-out .22s infinite}
+.voice-stage.speaking .ring-3{animation:aiPulse 1.35s ease-in-out .44s infinite}
+.voice-stage.listening .ring-1{border-color:rgba(56,189,248,.45);background:rgba(56,189,248,.07)}
+.voice-stage.listening .ring-2{border-color:rgba(56,189,248,.22)}
+.voice-stage.ringing .ring-1{animation:ringPulse 1.5s ease-out infinite}
+.voice-stage.ringing .ring-2{animation:ringPulse 1.5s ease-out .4s infinite}
+
+@keyframes aiPulse{
+  0%,100%{transform:scale(.96);opacity:.5}
+  50%{transform:scale(1.1);opacity:1}
+}
+@keyframes ringPulse{
+  0%{transform:scale(.88);opacity:.85}
+  100%{transform:scale(1.25);opacity:0}
+}
+
+.call-avatar{
+  position:relative;z-index:2;width:104px;height:104px;border-radius:50%;
+  background:linear-gradient(145deg,#10b981,#065f46);
+  border:3px solid rgba(255,255,255,.28);
+  display:grid;place-items:center;font-size:44px;
+  box-shadow:0 16px 35px rgba(0,0,0,.45);
+}
+
+.live-caption{
+  min-height:24px;padding:4px 14px;border-radius:9999px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);
+  font-size:12px;font-weight:600;color:#e2e8f0;
+}
+.mic-hint{min-height:18px;font-size:11px;color:#94a3b8;margin:4px 0 0}
+
+/* Standard In-Call Bottom Controls */
+.call-controls-wrap{width:100%;display:flex;flex-direction:column;align-items:center;gap:16px}
+.call-action-row{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%;max-width:270px;
+}
+.circle-ctrl{
+  background:transparent;border:0;color:#f8fafc;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px;
+}
+.circle-ctrl:disabled{opacity:.42;cursor:not-allowed}
+.circle-icon{
+  width:56px;height:56px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);
+  backdrop-filter:blur(8px);transition:background .15s,transform .1s;
+}
+.circle-ctrl:active:not(:disabled) .circle-icon{transform:scale(.94)}
+.circle-ctrl[aria-pressed=true] .circle-icon{background:#f8fafc;color:#0f172a}
+.circle-label{font-size:11px;font-weight:600;color:#cbd5e1}
+
+.end-call-btn{
+  width:68px;height:68px;border-radius:50%;border:0;cursor:pointer;
+  background:linear-gradient(145deg,#ef4444,#b91c1c);color:#ffffff;
+  display:grid;place-items:center;
+  box-shadow:0 12px 26px rgba(220,38,38,.45);
+  transition:transform .1s,filter .15s;
+}
+.end-call-btn:active{transform:scale(.93)}
+.end-call-btn:hover{filter:brightness(1.06)}
+
+.inline-btn{
+  margin-top:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.14);
+  color:#fff;border-radius:9999px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;
+}
+
+/* Compact In-Call Keypad Overlay */
+.dtmf-sheet{
+  position:absolute;left:16px;right:16px;bottom:188px;z-index:15;
+  background:rgba(15,23,42,.95);border:1px solid rgba(255,255,255,.16);
+  backdrop-filter:blur(16px);border-radius:22px;padding:12px 14px;
+  box-shadow:0 16px 36px rgba(0,0,0,.45);
+}
+.dtmf-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;
+}
+.dtmf-digits{min-height:20px;font-size:15px;font-weight:700;color:#6ee7b7;letter-spacing:.1em;overflow-wrap:anywhere}
+.dtmf-close{
+  border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#e2e8f0;
+  border-radius:9999px;padding:3px 10px;font-size:11px;font-weight:600;cursor:pointer;
+}
+.dtmf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dtmf-grid button{
+  height:42px;border-radius:9999px;border:1px solid rgba(255,255,255,.12);
+  background:rgba(255,255,255,.08);color:#fff;font-size:16px;font-weight:700;cursor:pointer;
+}
+.dtmf-grid button:active{background:rgba(255,255,255,.22)}
+
+/* Call Ended Brief Screen */
+.ended-overlay{
+  position:absolute;inset:0;z-index:25;
+  background:linear-gradient(180deg,#062a20,#020617);
+  color:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:28px;text-align:center;
+}
+.ended-badge{
+  width:72px;height:72px;border-radius:50%;background:rgba(239,68,68,.18);
+  border:2px solid rgba(239,68,68,.45);display:grid;place-items:center;margin-bottom:14px;
+}
+.ended-title{font-size:20px;font-weight:800;margin:0 0 6px}
+.ended-dur{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;color:#6ee7b7;margin:0 0 18px}
+.ended-actions{display:flex;gap:10px}
+.ended-actions button{
+  border-radius:9999px;padding:10px 18px;font-size:13px;font-weight:700;cursor:pointer;border:0;
+}
+.btn-emerald{background:#10b981;color:#022c22}
+.btn-ghost{background:rgba(255,255,255,.14);color:#f8fafc;border:1px solid rgba(255,255,255,.2)!important}
+
+@media (max-width:480px){
+  .stage{padding:0}
+  .phone-chassis{max-width:none;height:100dvh;border-radius:0;padding:0;box-shadow:none}
+  .phone-screen{border-radius:0}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone-chassis">
+    <div id="phoneScreen" class="phone-screen screen-dark">
+
+      <!-- Top Smartphone Status Bar -->
+      <header id="statusBar" class="status-bar light-text">
+        <span id="statusClock">09:41</span>
+        <div class="notch" aria-hidden="true"><span class="notch-cam"></span></div>
+        <div class="status-icons" aria-hidden="true">
+          <div class="signal-bars"><span></span><span></span><span></span><span></span></div>
+          <span>5G</span>
+          <div class="battery"><div class="battery-fill"></div></div>
+        </div>
+      </header>
+
+      <div class="views">
+
+        <!-- SCREEN 1: SMARTPHONE HOME SCREEN -->
+        <section id="viewLauncher" class="view launcher" data-screen="launcher">
+          <div class="lock-widget">
+            <div id="homeDate" class="lock-date">Sunday, December 7</div>
+            <div id="homeClock" class="lock-clock">09:41</div>
+            <div class="ready-pill">
+              <span class="ready-dot"></span>
+              <span id="fbSyncBadge">Farmer Assist AI • Ready</span>
+            </div>
+          </div>
+
+          <div class="home-center-card">
+            <h2>Hands-Free Krishi Helpline</h2>
+            <p>Open <strong>Phone</strong> or <strong>Contacts</strong> to call Farmer Assist AI for AP village crops, best mandi prices, soil type &amp; live irrigation advice.</p>
+          </div>
+
+          <div class="app-grid" aria-label="Phone Home Apps">
+            <button id="openPhone" class="app-tile" type="button">
+              <span class="app-squircle squircle-phone" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
+                </svg>
+              </span>
+              <span class="app-label">Phone</span>
+            </button>
+
+            <button id="openContacts" class="app-tile" type="button">
+              <span class="app-squircle squircle-contacts" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                  <circle cx="9" cy="7" r="4"/>
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+              </span>
+              <span class="app-label">Contacts</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- SCREEN 2: PHONE / CONTACTS (ONLY ONE CONTACT: FARMER ASSIST AI) -->
+        <section id="viewContacts" class="view contacts-view" data-screen="contacts" hidden>
+          <div class="app-header">
+            <button id="backHome" class="icon-btn" type="button">← Home</button>
+            <h1 class="app-title">Contacts</h1>
+            <button id="togglePrefs" class="icon-btn" type="button" aria-expanded="false">Prefs</button>
+          </div>
+
+          <div class="section-kicker">Verified Helpline (1)</div>
+
+          <div id="start" class="contact-card" role="button" tabindex="0" aria-label="Call Farmer Assist AI">
+            <div class="contact-avatar" aria-hidden="true">🌾</div>
+            <div class="contact-meta">
+              <div class="contact-name-row">
+                <span class="contact-name">Farmer Assist AI</span>
+                <span class="verified-badge" title="Verified Helpline">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+              </div>
+              <div class="contact-sub">Krishi Advisory Helpline • 24/7 Telugu &amp; English</div>
+              <div class="contact-sync">26-District AP Live Mandi, Soil &amp; Sowing Sync</div>
+            </div>
+            <span class="call-fab" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
+              </svg>
+            </span>
+          </div>
+
+          <div class="services-hint">
+            <strong>Natural Voice Call — Just Talk Normally:</strong>
+            <ul>
+              <li>Village crops, soil type &amp; agro-climatic recommendations</li>
+              <li>Best APMC market &amp; highest price vs. nearby mandi rates</li>
+              <li>Pre-sowing glut check &amp; instant Officer Dashboard logging</li>
+            </ul>
+          </div>
+
+          <div id="recentSection" hidden>
+            <div class="section-kicker">Recent Calls</div>
+            <button id="recent" class="recent-card" type="button">
+              <span>Farmer Assist AI <span class="recent-meta">• Outgoing Voice Call</span></span>
+              <span id="recentTime" class="recent-meta">00:00</span>
+            </button>
+          </div>
+
+          <div id="prefsDrawer" class="prefs-drawer" hidden>
+            <label>Preferred Language
+              <select id="language">
+                <option value="auto">Automatic · తెలుగు first</option>
+                <option value="te">తెలుగు</option>
+                <option value="hi">हिन्दी</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+            <div id="details">
+              <label>Farmer Name (Optional)<input name="name" maxlength="80" autocomplete="off" placeholder="e.g. Rama Rao"></label>
+              <label>Village (Optional)<input name="village" maxlength="80" placeholder="e.g. Pothavarappadu"></label>
+              <label>District (Optional)<input name="district" maxlength="80" placeholder="e.g. Eluru"></label>
+            </div>
+            <label class="check-row">
+              <input id="consent" type="checkbox" checked>
+              <span>Share live transcript &amp; village details with Officer Operations console.</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- SCREEN 3: ACTIVE IN-CALL SCREEN -->
+        <section id="viewActive" class="view incall-view" data-screen="active" hidden>
+          <div class="incall-top">
+            <span class="incall-kicker">Farmer Assist AI Voice</span>
+            <h2 class="incall-name">Farmer Assist AI</h2>
+            <p id="timer" class="incall-timer">Calling...</p>
+            <span id="callDistrictBadge" class="district-pill" hidden>Eluru • Red Sandy Loam</span>
+          </div>
+
+          <div id="voiceStage" class="voice-stage ringing">
+            <div class="pulse-ring ring-3"></div>
+            <div class="pulse-ring ring-2"></div>
+            <div id="userRing" class="pulse-ring ring-1"></div>
+            <div class="call-avatar" aria-hidden="true">🌾</div>
+          </div>
+
+          <div>
+            <div id="status" class="live-caption" role="status">Calling Farmer Assist AI...</div>
+            <p id="micHint" class="mic-hint" role="status"></p>
+            <button id="resumeAudio" class="inline-btn" type="button" hidden>Tap to resume audio</button>
+          </div>
+
+          <!-- Compact Keypad Overlay -->
+          <div id="inCallKeys" class="dtmf-sheet" hidden>
+            <div class="dtmf-head">
+              <div id="callDigits" class="dtmf-digits" aria-live="polite"></div>
+              <button id="closeKeypad" class="dtmf-close" type="button">Hide</button>
+            </div>
+            <div id="callPad" class="dtmf-grid"></div>
+          </div>
+
+          <!-- Standard Bottom Phone Call Controls -->
+          <div class="call-controls-wrap">
+            <div class="call-action-row">
+              <button id="mute" class="circle-ctrl" type="button" aria-pressed="false" disabled>
+                <span class="circle-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                    <line x1="12" y1="19" x2="12" y2="23"/>
+                    <line x1="8" y1="23" x2="16" y2="23"/>
+                  </svg>
+                </span>
+                <span id="muteLabel" class="circle-label">Mute</span>
+              </button>
+
+              <button id="callKeypad" class="circle-ctrl" type="button" aria-expanded="false">
+                <span class="circle-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                    <circle cx="6" cy="5" r="1.7"/><circle cx="12" cy="5" r="1.7"/><circle cx="18" cy="5" r="1.7"/>
+                    <circle cx="6" cy="11" r="1.7"/><circle cx="12" cy="11" r="1.7"/><circle cx="18" cy="11" r="1.7"/>
+                    <circle cx="6" cy="17" r="1.7"/><circle cx="12" cy="17" r="1.7"/><circle cx="18" cy="17" r="1.7"/>
+                  </svg>
+                </span>
+                <span class="circle-label">Keypad</span>
+              </button>
+
+              <button id="speaker" class="circle-ctrl" type="button" aria-pressed="true">
+                <span class="circle-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                  </svg>
+                </span>
+                <span id="speakerLabel" class="circle-label">Speaker</span>
+              </button>
+            </div>
+
+            <button id="end" class="end-call-btn" type="button" aria-label="End Call" disabled>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91"/>
+                <line x1="22" y1="2" x2="2" y2="22" opacity="0"/>
+              </svg>
+            </button>
+          </div>
+        </section>
+
+        <!-- CALL ENDED BRIEF STATE -->
+        <div id="endedOverlay" class="ended-overlay" hidden>
+          <div class="ended-badge" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91"/>
+            </svg>
+          </div>
+          <h2 id="summary" class="ended-title" role="status">Call Ended</h2>
+          <p id="total" class="ended-dur">00:00</p>
+          <div class="ended-actions">
+            <button id="again" class="btn-emerald" type="button">Call Again</button>
+            <button id="returnContacts" class="btn-ghost" type="button">Contacts</button>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="home-bar-wrap">
+        <div id="homeIndicator" class="home-bar" title="Home"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+const get = id => document.getElementById(id);
+const startBtn = get("start");
+const endBtn = get("end");
+const statusEl = get("status");
+const voiceStage = get("voiceStage");
+const userRing = get("userRing");
+const phoneScreen = get("phoneScreen");
+const statusBar = get("statusBar");
+
+const SILENT_PCM = new ArrayBuffer(640);
+const RMS_BARGE_IN_THRESHOLD = 0.09;
+const BARGE_IN_HOLD_FRAMES = 4;
+
+let call;
+let connectedAt;
+let returnTimer;
+
+function updateClocks() {
+    const now = new Date();
+    const hhmm = now.toLocaleTimeString("en-IN", {hour: "2-digit", minute: "2-digit", hour12: false});
+    const dateLabel = now.toLocaleDateString("en-IN", {weekday: "long", month: "long", day: "numeric"});
+    get("statusClock").textContent = hhmm;
+    get("homeClock").textContent = hhmm;
+    get("homeDate").textContent = dateLabel;
+}
+updateClocks();
+setInterval(updateClocks, 15000);
+
+function duration(seconds) {
+    return [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, "0")).join(":");
+}
+
+function showScreen(name) {
+    clearTimeout(returnTimer);
+    get("endedOverlay").hidden = true;
+    for (const panel of document.querySelectorAll("[data-screen]")) {
+        panel.hidden = panel.dataset.screen !== name;
+    }
+    const dark = name === "launcher" || name === "active";
+    phoneScreen.classList.toggle("screen-dark", dark);
+    statusBar.classList.toggle("light-text", dark);
+    statusBar.classList.toggle("dark-text", !dark);
+}
+
+get("openPhone").onclick = () => showScreen("contacts");
+get("openContacts").onclick = () => showScreen("contacts");
+get("backHome").onclick = () => showScreen("launcher");
+get("homeIndicator").onclick = () => { if (!call) showScreen("launcher"); };
+get("returnContacts").onclick = () => showScreen("contacts");
+get("again").onclick = () => startCall();
+get("recent").onclick = () => startCall();
+
+get("togglePrefs").onclick = () => {
+    const drawer = get("prefsDrawer");
+    drawer.hidden = !drawer.hidden;
+    get("togglePrefs").setAttribute("aria-expanded", String(!drawer.hidden));
+};
+
+// Keypad overlay inside Active Call
+const callPad = get("callPad");
+for (const digit of "123456789*0#") {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = digit;
+    btn.onclick = () => {
+        const display = get("callDigits");
+        if (display.textContent.length < 24) display.textContent += digit;
+    };
+    callPad.append(btn);
+}
+get("callKeypad").onclick = () => {
+    const keys = get("inCallKeys");
+    keys.hidden = !keys.hidden;
+    get("callKeypad").setAttribute("aria-expanded", String(!keys.hidden));
+};
+get("closeKeypad").onclick = () => {
+    get("inCallKeys").hidden = true;
+    get("callKeypad").setAttribute("aria-expanded", "false");
+};
+document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !get("inCallKeys").hidden) {
+        get("inCallKeys").hidden = true;
+        get("callKeypad").setAttribute("aria-expanded", "false");
+    }
+});
+
+get("mute").onclick = () => {
+    const track = call?.stream?.getAudioTracks()[0];
+    if (!track) return;
+    track.enabled = !track.enabled;
+    const isMuted = !track.enabled;
+    get("mute").setAttribute("aria-pressed", String(isMuted));
+    get("muteLabel").textContent = isMuted ? "Unmute" : "Mute";
+    updateAudioState(call);
+};
+
+get("speaker").onclick = () => {
+    if (!call) return;
+    if (navigator.mediaDevices?.selectAudioOutput && call.context?.setSinkId && !call.speakerOn) {
+        navigator.mediaDevices.selectAudioOutput().then(dev => call?.context?.setSinkId(dev.deviceId)).catch(() => {});
+    }
+    call.speakerOn = !call.speakerOn;
+    get("speaker").setAttribute("aria-pressed", String(call.speakerOn));
+    get("speakerLabel").textContent = call.speakerOn ? "Speaker" : "Earpiece";
+    if (call.outputGain) {
+        call.outputGain.gain.setTargetAtTime(call.speakerOn ? 0.78 : 0.52, call.context.currentTime, 0.04);
+    }
+};
+
+function setStageMode(mode) {
+    voiceStage.classList.remove("ringing", "speaking", "listening");
+    voiceStage.classList.add(mode);
+}
+
+function startRingtone(current) {
+    stopRingtone(current);
+    const playToneBurst = () => {
+        if (call !== current || current.ready || current.context.state !== "running") return;
+        const ctx = current.context;
+        const now = ctx.currentTime;
+        const burst = (offset, dur) => {
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.0001, now + offset);
+            g.gain.exponentialRampToValueAtTime(0.06, now + offset + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+            g.connect(current.outputGain);
+            for (const freq of [400, 450]) {
+                const osc = ctx.createOscillator();
+                osc.type = "sine";
+                osc.frequency.value = freq;
+                osc.connect(g);
+                osc.start(now + offset);
+                osc.stop(now + offset + dur + 0.02);
+                current.ringNodes.add(osc);
+                osc.onended = () => current.ringNodes.delete(osc);
+            }
+        };
+        burst(0, 0.36);
+        burst(0.52, 0.36);
+    };
+    playToneBurst();
+    current.ringInterval = setInterval(playToneBurst, 2600);
+}
+
+function stopRingtone(current) {
+    clearInterval(current.ringInterval);
+    for (const osc of current.ringNodes || []) {
+        try { osc.stop(); } catch {}
+    }
+    current.ringNodes?.clear();
+}
+
+function stopPlayback(current) {
+    for (const node of current.playing) {
+        node.onended = null;
+        try { node.stop(); } catch {}
+    }
+    current.playing.clear();
+    current.nextPlay = 0;
+    current.playbackTailUntil = 0;
+    if (current.outputGain && current.context?.state === "running") {
+        current.outputGain.gain.setTargetAtTime(current.speakerOn ? 0.78 : 0.52, current.context.currentTime, 0.03);
+    }
+}
+
+function finish(message) {
+    if (!call) return;
+    const current = call;
+    call = undefined;
+    clearInterval(current.clock);
+    clearInterval(current.micCheck);
+    clearTimeout(current.timeout);
+    stopRingtone(current);
+    stopPlayback(current);
+
+    const durStr = connectedAt ? duration(Math.floor((Date.now() - connectedAt) / 1000)) : "00:00";
+    get("summary").textContent = message;
+    get("total").textContent = durStr;
+    get("recentSection").hidden = false;
+    get("recentTime").textContent = durStr;
+    get("endedOverlay").hidden = false;
+
+    try { current.socket?.close(); } catch {}
+    current.capture?.disconnect();
+    current.source?.disconnect();
+    current.mute?.disconnect();
+    current.outputGain?.disconnect();
+    current.stream?.getTracks().forEach(track => track.stop());
+    current.context?.close().catch(() => {});
+
+    userRing.style.transform = "";
+    endBtn.disabled = true;
+    startBtn.setAttribute("aria-disabled", "false");
+
+    returnTimer = setTimeout(() => {
+        if (!call) showScreen("contacts");
+    }, 2000);
+}
+
+get("resumeAudio").onclick = async () => {
+    const current = call;
+    if (!current) return;
+    try {
+        await current.context.resume();
+        if (call === current) updateAudioState(current);
+    } catch {
+        if (call === current) get("micHint").textContent = "Tap again to resume audio.";
+    }
+};
+
+function updateAudioState(current) {
+    if (call !== current || !current.stream) return;
+    const track = current.stream.getAudioTracks()[0];
+    const paused = current.context.state !== "running";
+    get("resumeAudio").hidden = !paused;
+    if (paused) get("micHint").textContent = "Audio paused. Tap button above to resume.";
+    else if (!track.enabled) get("micHint").textContent = "Microphone muted.";
+    else if (track.muted || Date.now() - current.lastFrame > 2500) {
+        get("micHint").textContent = "Checking microphone signal...";
+    } else if (current.socket?.bufferedAmount > 32000) {
+        get("micHint").textContent = "Slow network — brief pause helps.";
+    } else {
+        get("micHint").textContent = current.ready ? "Hands-free active — just speak normally" : "";
+    }
+}
+
+function play(current, audio) {
+    if (!audio.byteLength || audio.byteLength % 2) return;
+    stopRingtone(current);
+    const context = current.context;
+    const pcm = new DataView(audio);
+    const buffer = context.createBuffer(1, audio.byteLength / 2, 24000);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) {
+        samples[i] = pcm.getInt16(i * 2, true) / 32768;
+    }
+    if (current.outputGain) {
+        current.outputGain.gain.setTargetAtTime(current.speakerOn ? 0.78 : 0.52, context.currentTime, 0.04);
+    }
+    const node = context.createBufferSource();
+    node.buffer = buffer;
+    node.connect(current.outputGain || context.destination);
+    const at = Math.max(context.currentTime + 0.015, current.nextPlay);
+    current.nextPlay = at + buffer.duration;
+    current.playing.add(node);
+    const remainingMs = Math.max(0, Math.ceil((current.nextPlay - context.currentTime) * 1000));
+    current.playbackTailUntil = Date.now() + remainingMs + 700;
+
+    setStageMode("speaking");
+    statusEl.textContent = "Speaking...";
+
+    node.onended = () => {
+        current.playing.delete(node);
+        if (call === current && !current.playing.size) {
+            current.playbackTailUntil = Date.now() + 700;
+            setStageMode("listening");
+            statusEl.textContent = "Listening...";
+            updateAudioState(current);
+        }
+    };
+    node.start(at);
+}
+
+function connect(current) {
+    statusEl.textContent = "Calling Farmer Assist AI...";
+    get("timer").textContent = "Calling...";
+    const url = new URL("/voice", location.href);
+    url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+    const socket = current.socket = new WebSocket(url);
+    socket.binaryType = "arraybuffer";
+    socket.onopen = () => {
+        if (call !== current) return;
+        statusEl.textContent = "Ringing...";
+        get("timer").textContent = "Ringing...";
+        startRingtone(current);
+        const consent = get("consent").checked;
+        const details = {};
+        if (consent) {
+            for (const input of get("details").querySelectorAll("input[name]")) {
+                if (input.value.trim()) details[input.name] = input.value.trim();
+            }
+            if (details.district || details.village) {
+                const badge = get("callDistrictBadge");
+                badge.textContent = details.district || details.village;
+                badge.hidden = false;
+            }
+        }
+        socket.send(JSON.stringify({type: "start", consent, language: get("language").value, ...details}));
+    };
+    current.timeout = setTimeout(() => {
+        if (call === current) finish("No answer — timed out");
+    }, 20000);
+    socket.onmessage = event => {
+        if (call !== current) return;
+        if (typeof event.data !== "string") {
+            play(current, event.data);
+            return;
+        }
+        const message = JSON.parse(event.data);
+        switch (message.type) {
+            case "status":
+                clearTimeout(current.timeout);
+                stopRingtone(current);
+                current.ready = true;
+                if (!connectedAt) {
+                    connectedAt = Date.now();
+                    get("timer").textContent = "00:00";
+                    current.clock = setInterval(() => {
+                        get("timer").textContent = duration(Math.floor((Date.now() - connectedAt) / 1000));
+                    }, 250);
+                }
+                get("mute").disabled = false;
+                setStageMode("listening");
+                statusEl.textContent = "Listening...";
+                updateAudioState(current);
+                break;
+            case "reconnecting":
+                current.ready = false;
+                stopPlayback(current);
+                statusEl.textContent = "Reconnecting...";
+                break;
+            case "interrupted":
+                stopPlayback(current);
+                current.playbackTailUntil = Date.now() + 350;
+                setStageMode("listening");
+                statusEl.textContent = "Listening...";
+                break;
+            case "turn_complete":
+                if (!current.playing.size) {
+                    current.playbackTailUntil = Date.now() + 550;
+                    setStageMode("listening");
+                    statusEl.textContent = "Listening...";
+                }
+                break;
+            case "thinking":
+                statusEl.textContent = "Checking live mandi & soil...";
+                break;
+            case "district": {
+                const badge = get("callDistrictBadge");
+                badge.textContent = message.soilType
+                    ? `${message.district} • ${message.soilType}`
+                    : message.district;
+                badge.hidden = false;
+                break;
+            }
+            case "error":
+                finish(message.text || "Call failed");
+                break;
+        }
+    };
+    socket.onerror = socket.onclose = () => {
+        if (call === current) finish("Call Ended");
+    };
+}
+
+async function startCall() {
+    if (call) return;
+    const current = call = {
+        playing: new Set(),
+        ringNodes: new Set(),
+        nextPlay: 0,
+        playbackTailUntil: 0,
+        speakerOn: true,
+        ready: false
+    };
+    startBtn.setAttribute("aria-disabled", "true");
+    endBtn.disabled = false;
+    connectedAt = undefined;
+
+    get("callDistrictBadge").hidden = true;
+    get("callDigits").textContent = "";
+    get("inCallKeys").hidden = true;
+    get("callKeypad").setAttribute("aria-expanded", "false");
+    get("resumeAudio").hidden = true;
+    get("micHint").textContent = "";
+    get("mute").disabled = true;
+    get("mute").setAttribute("aria-pressed", "false");
+    get("muteLabel").textContent = "Mute";
+    get("speaker").setAttribute("aria-pressed", "true");
+    get("speakerLabel").textContent = "Speaker";
+    get("timer").textContent = "Calling...";
+    setStageMode("ringing");
+    statusEl.textContent = "Calling Farmer Assist AI...";
+    showScreen("active");
+
+    try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+            throw new Error("Open this page over HTTPS to use the microphone.");
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx || !window.AudioWorkletNode) {
+            throw new Error("Open this page in Chrome or Safari.");
+        }
+        const context = current.context = new AudioCtx();
+        const outputGain = current.outputGain = context.createGain();
+        outputGain.gain.value = 0.78;
+        outputGain.connect(context.destination);
+
+        const resumed = context.resume();
+        const microphone = navigator.mediaDevices.getUserMedia({
+            audio: {
+                channelCount: {ideal: 1},
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true
+            }
+        }).then(stream => {
+            if (call === current) current.stream = stream;
+            else stream.getTracks().forEach(track => track.stop());
+            return stream;
+        });
+
+        const [stream] = await Promise.all([microphone, resumed, context.audioWorklet.addModule("/mic-worklet.js")]);
+        if (call !== current) return;
+
+        current.micStarted = current.lastFrame = Date.now();
+        context.onstatechange = () => updateAudioState(current);
+        current.micCheck = setInterval(() => updateAudioState(current), 450);
+        stream.getAudioTracks()[0].onended = () => {
+            if (call === current) finish("Microphone disconnected");
+        };
+
+        current.source = context.createMediaStreamSource(stream);
+        current.capture = new AudioWorkletNode(context, "microphone-capture", {
+            channelCount: 1, channelCountMode: "explicit"
+        });
+        current.mute = context.createGain();
+        current.mute.gain.value = 0;
+        current.source.connect(current.capture);
+        current.capture.connect(current.mute);
+        current.mute.connect(context.destination);
+
+        current.speechHoldFrames = 0;
+        current.capture.port.onmessage = ({data}) => {
+            if (call !== current) return;
+            current.lastFrame = Date.now();
+            const rms = Number(data.rms ?? data.peak ?? 0);
+            const playbackActive = current.playing.size > 0 || Date.now() < (current.playbackTailUntil || 0);
+
+            // Visual subtle ring feedback while listening
+            if (!playbackActive && current.ready) {
+                const scale = 1 + Math.min(0.22, rms * 2.2);
+                userRing.style.transform = `scale(${scale.toFixed(3)})`;
+            } else {
+                userRing.style.transform = "";
+            }
+
+            if (!current.ready || current.socket?.readyState !== WebSocket.OPEN) return;
+            if (current.socket.bufferedAmount > 32000) return;
+
+            if (playbackActive) {
+                if (rms >= RMS_BARGE_IN_THRESHOLD) {
+                    current.speechHoldFrames += 1;
+                } else {
+                    current.speechHoldFrames = 0;
+                }
+                if (current.speechHoldFrames < BARGE_IN_HOLD_FRAMES) {
+                    // Suppress acoustic speaker bleed / short echo bursts cleanly while keeping stream continuous
+                    current.socket.send(SILENT_PCM);
+                    return;
+                }
+                if (current.outputGain) {
+                    current.outputGain.gain.setTargetAtTime(0.18, current.context.currentTime, 0.03);
+                }
+            } else {
+                current.speechHoldFrames = 0;
+            }
+            current.socket.send(data.audio);
+        };
+
+        connect(current);
+    } catch (error) {
+        if (call !== current) return;
+        const message = error.name === "NotAllowedError"
+            ? "Allow microphone permission to call."
+            : error.name === "NotFoundError" ? "No microphone detected." : error.message;
+        finish(message || "Unable to place call.");
+    }
+}
+
+startBtn.onclick = () => startCall();
+startBtn.onkeydown = e => {
+    if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        startCall();
+    }
+};
+endBtn.onclick = () => finish("Call Ended");
+window.addEventListener("pagehide", () => finish("Call Ended"));
+
+fetch("/health").then(r => r.ok ? r.json() : null).then(info => {
+    if (!info) return;
+    get("fbSyncBadge").textContent = info.gemini_configured
+        ? "Farmer Assist AI • Live"
+        : "Farmer Assist AI • Ready";
+}).catch(() => {});
+</script>
+</body>
+</html>

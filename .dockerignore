@@ -1,0 +1,10 @@
+.git
+**/__pycache__
+*.py[cod]
+.env
+voice-agent/.env
+voice-agent/venv
+voice-agent/agri.sqlite3
+voice-agent/expo-qr.png
+voice-agent/test_agriculture.py
+.DS_Store

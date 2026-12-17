@@ -1,0 +1,8 @@
+fastapi
+google-genai>=3.7,<4
+qrcode[pil]
+uvicorn[standard]
+httpx
+tzdata
+python-dotenv
+websockets

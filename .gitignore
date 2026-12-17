@@ -1,0 +1,8 @@
+.env
+voice-agent/.env
+voice-agent/venv/
+**/__pycache__/
+*.py[cod]
+voice-agent/agri.sqlite3
+voice-agent/expo-qr.png
+.DS_Store

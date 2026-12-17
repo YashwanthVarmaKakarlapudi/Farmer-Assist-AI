@@ -1,0 +1,374 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Farmer Assist AI Operations</title>
+<style>
+:root{
+  font:14px ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  color:#0f172a;
+  background:#f1f5f9;
+  line-height:1.5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;color:#0f172a}
+header.topbar{
+  background:#ffffff;border-bottom:1px solid #e2e8f0;padding:12px max(20px,calc((100vw - 1360px)/2));
+  display:flex;justify-content:space-between;align-items:center;gap:16px;
+  position:sticky;top:0;z-index:20;box-shadow:0 1px 2px rgba(15,23,42,.05);
+}
+.brand{display:flex;align-items:center;gap:12px}
+.monogram{
+  width:36px;height:36px;border-radius:8px;background:#047857;color:#fff;
+  display:grid;place-items:center;font-weight:800;font-size:14px;flex-shrink:0;
+}
+header.topbar h1{font-size:17px;font-weight:800;margin:0;color:#0f172a;letter-spacing:-.01em}
+header.topbar p{font-size:11px;margin:0;color:#64748b}
+.pill{
+  font-size:11px;font-weight:600;padding:4px 10px;border-radius:9999px;
+  background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;
+}
+main{max-width:1400px;margin:auto;padding:16px 20px}
+h2{margin:0 0 10px;font-size:15px;font-weight:700;color:#0f172a}
+h3{margin:10px 0 6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#64748b}
+.metrics,.layout{display:grid;gap:14px;margin:0 0 16px}
+.metrics{grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}
+.layout{grid-template-columns:minmax(280px,1fr) minmax(360px,2fr)}
+.card{
+  background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;min-width:0;
+  box-shadow:0 1px 2px rgba(15,23,42,.05);
+}
+.value{font-size:26px;font-weight:800;display:block;color:#047857;font-variant-numeric:tabular-nums;line-height:1.15;margin-bottom:4px}
+.metric-label{font-size:12px;font-weight:600;color:#64748b}
+label{display:inline-flex;flex-direction:column;gap:4px;margin:4px 8px 8px 0;font-size:11px;font-weight:600;color:#475569}
+select,input,button{
+  font:inherit;border:1px solid #cbd5e1;border-radius:8px;padding:7px 10px;
+  background:#f8fafc;color:#0f172a;font-size:12px;
+}
+button{cursor:pointer;font-weight:600;transition:background .12s}
+button:hover{background:#e2e8f0}
+.btn-primary{background:#059669;border-color:#047857;color:#ffffff}
+.btn-primary:hover{background:#047857}
+.list{display:grid;gap:6px;margin-top:8px}
+.list button{text-align:left;background:#f8fafc}
+.list button[aria-current=true]{border-color:#059669;background:#ecfdf5;color:#065f46;font-weight:700}
+.detail{overflow-wrap:anywhere}
+small,time,.muted{color:#64748b;font-size:12px}
+ul{padding-inline-start:18px;margin:6px 0}
+.event,.utterance{margin:6px 0;padding:8px 11px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px}
+.utterance{border-left:4px solid #94a3b8}
+.utterance.agent{background:#ecfdf5;border-color:#a7f3d0;border-left-color:#059669}
+.utterance p{margin:4px 0 0;white-space:pre-wrap;font-size:14px;line-height:1.55}
+.utterance header{padding:0;display:flex;background:none;color:inherit;justify-content:space-between;gap:8px;flex-direction:row;flex-wrap:wrap;font-size:12px}
+.scroll{max-height:330px;overflow:auto}
+.transcripts{max-height:440px}
+a{color:#047857;font-weight:600}
+.bar{display:grid;grid-template-columns:115px 1fr 36px;align-items:center;gap:8px;font-size:12px;margin:4px 0}
+.bar progress{width:100%;accent-color:#059669}
+pre{white-space:pre-wrap;margin:4px 0 0;font:12px ui-monospace,monospace;color:#334155}
+@media(max-width:760px){.layout{grid-template-columns:1fr}header.topbar{align-items:start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="monogram">FA</div>
+    <div>
+      <h1>Farmer Assist AI Operations</h1>
+      <p>Live Voice Session Monitor &amp; Consented Transcript Audit</p>
+    </div>
+  </div>
+  <span id="status" class="pill" role="status">Connecting to dashboard</span>
+</header>
+<main>
+  <section id="authCard" class="card" hidden style="margin-bottom:16px">
+    <h2>Operator Authentication</h2>
+    <p class="muted">Enter your <code>AGRI_ADMIN_TOKEN</code> (or open via <code>#token=...</code>) to view live calls and consented logs.</p>
+    <form id="authForm" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+      <input id="tokenInput" type="password" placeholder="Paste AGRI_ADMIN_TOKEN" style="min-width:260px" required>
+      <button type="submit" class="btn-primary">Unlock Operations</button>
+    </form>
+  </section>
+  <section class="metrics" id="metrics" aria-label="Call metrics"></section>
+  <div class="layout">
+    <section class="card">
+      <h2>Active calls</h2>
+      <div class="list" id="active"></div>
+    </section>
+    <section class="card detail">
+      <h2>Session details</h2>
+      <div id="detail">Select a session to inspect it.</div>
+    </section>
+    <section class="card">
+      <h2>Language &amp; data services</h2>
+      <div id="breakdown"></div>
+      <h3>Latest tool outcomes</h3>
+      <div id="health"></div>
+      <h3>Topics in consented calls</h3>
+      <div id="topics"></div>
+    </section>
+    <section class="card">
+      <h2>Consented call history</h2>
+      <div>
+        <label>Search<input id="search" type="search" placeholder="Session or words"></label>
+        <label>Language<select id="language"><option value="">All</option><option value="te">Telugu</option><option value="hi">Hindi</option><option value="en">English</option><option value="auto">Undetermined</option></select></label>
+        <label>Category<select id="category"><option value="">All</option><option value="regional_market_guide">Regional markets</option><option value="crop_saturation">Crop saturation</option><option value="log_sowing_intent">Pre-sowing log</option><option value="soil_advisory">Soil &amp; irrigation</option><option value="farmer_profile">Farmer profile</option><option value="weather">Weather</option><option value="market">Mandi prices</option><option value="official_reference">Official guidance</option></select></label>
+        <label>Call date<input id="date" type="date"></label>
+      </div>
+      <button id="export" class="btn-primary">Export filtered JSON</button>
+      <div class="list scroll" id="history"></div>
+    </section>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fragment = new URLSearchParams(location.hash.slice(1));
+if (fragment.has("token")) {
+    sessionStorage.setItem("agri-token", fragment.get("token"));
+    history.replaceState({}, "", location.pathname);
+}
+let token = sessionStorage.getItem("agri-token") || "";
+$("authForm").onsubmit = e => {
+    e.preventDefault();
+    const entered = $("tokenInput").value.trim();
+    if (!entered) return;
+    token = entered;
+    sessionStorage.setItem("agri-token", token);
+    $("authCard").hidden = true;
+    historyTick = 0;
+    refresh();
+};
+const languageName = {te:"Telugu", hi:"Hindi", en:"English", auto:"Undetermined"};
+const toolName = {
+    weather:"Weather",
+    market:"Mandi prices",
+    official_reference:"Official guidance",
+    regional_market_guide:"Regional markets",
+    crop_saturation:"Crop saturation",
+    log_sowing_intent:"Pre-sowing log",
+    soil_advisory:"Soil & irrigation",
+    farmer_profile:"Farmer profile"
+};
+const cropTerms = {
+    "Paddy / rice": /\b(paddy|rice)\b|వరి|धान|चावल/iu,
+    "Chilli": /\b(chill?i|peppers?)\b|మిరప|मिर्च/iu,
+    "Cotton": /\bcotton\b|పత్తి|कपास/iu,
+    "Tomato": /\btomato(?:es)?\b|టమాట|టమోట|टमाटर/iu,
+    "Maize": /\b(maize|corn)\b|మొక్కజొన్న|मक्का/iu,
+    "Groundnut": /\b(groundnuts?|peanuts?)\b|వేరుశనగ|मूंगफली/iu,
+    "Wheat": /\bwheat\b|గోధుమ|गेहूँ|गेहूं/iu,
+};
+let latest, saved = [], selected, historyTick = 0, detailSignature = "";
+
+function element(tag, text, className) {
+    const item = document.createElement(tag);
+    if (text !== undefined) item.textContent = text;
+    if (className) item.className = className;
+    return item;
+}
+function local(when) {
+    return when ? new Date(when).toLocaleString("en-IN", {timeZone:"Asia/Kolkata"}) + " IST" : "—";
+}
+function wrapDuration(seconds) {
+    const n = Math.max(0, Math.round(seconds));
+    return Math.floor(n / 60) + "m " + (n % 60) + "s";
+}
+function age(call) {
+    return wrapDuration(call.duration ?? (Date.now() - Date.parse(call.started)) / 1000);
+}
+async function api(path, method="GET") {
+    const cleanPath = String(path).replace(/^\/+/, "");
+    const response = await fetch(cleanPath, {method, headers:{Authorization:"Bearer " + (token || "")}});
+    if (response.status === 401) {
+        $("authCard").hidden = false;
+        throw Error("Administrator token required — enter AGRI_ADMIN_TOKEN above.");
+    }
+    if (!response.ok) throw Error("Dashboard request failed.");
+    $("authCard").hidden = true;
+    return response.json();
+}
+function row(call) {
+    const button = element("button", (call.details.name || call.id) + " · " + call.status
+        + " · " + age(call) + " · " + languageName[call.language]);
+    button.setAttribute("aria-current", String(call.id === selected));
+    button.onclick = () => { selected = call.id; render(); };
+    return button;
+}
+function visibleHistory() {
+    const search = $("search").value.trim().toLocaleLowerCase();
+    const language = $("language").value;
+    const category = $("category").value;
+    const day = $("date").value;
+    const dateFormat = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kolkata"});
+    return saved.filter(call => (!language || call.language === language)
+        && (!category || call.categories.includes(category))
+        && (!day || dateFormat.format(new Date(call.started)) === day)
+        && (!search || JSON.stringify(call).toLocaleLowerCase().includes(search)));
+}
+function showList(node, rows, empty) {
+    node.replaceChildren(...(rows.length ? rows.map(row) : [element("p", empty, "muted")]));
+}
+function showTopics(calls) {
+    const crops = new Map();
+    const repeats = new Map();
+    for (const call of calls) {
+        if (!call.consent) continue;
+        const visitor = call.transcripts.filter(line => line.role === "visitor");
+        const text = visitor.map(line => line.text).join(" ");
+        for (const [crop, pattern] of Object.entries(cropTerms)) {
+            if (pattern.test(text)) crops.set(crop, (crops.get(crop) || 0) + 1);
+        }
+        for (const line of visitor) {
+            const query = line.text.trim().toLocaleLowerCase().replace(/[?.!।]+$/u, "");
+            if (line.finished && query.length >= 16 && query.length <= 180) {
+                repeats.set(query, (repeats.get(query) || 0) + 1);
+            }
+        }
+    }
+    const list = element("ul");
+    const cropList = [...crops].sort((a,b) => b[1]-a[1]).slice(0,4);
+    const repeated = [...repeats].filter(([, count]) => count > 1).sort((a,b) => b[1]-a[1]).slice(0,3);
+    list.append(...cropList.map(([crop, count]) => element("li", crop + " · " + count + " calls")),
+        ...repeated.map(([query, count]) => element("li", "“" + query + "” · " + count + " mentions")));
+    $("topics").replaceChildren(list.childNodes.length ? list : element("p", "No matching crops or repeated questions yet.", "muted"));
+}
+function source(event) {
+    const box = element("div", undefined, "event");
+    box.append(element("strong", (toolName[event.name] || event.name) + " · " + event.status));
+    box.append(element("div", local(event.retrieved_at || event.at), "muted"));
+    if (event.source && new URL(event.source).protocol === "https:") {
+        const link = element("a", new URL(event.source).hostname);
+        link.href = event.source;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        box.append(link);
+    }
+    if (event.data) {
+        const summary = element("details");
+        summary.append(element("summary", "Retrieved information"), element("pre", JSON.stringify(event.data, null, 2)));
+        box.append(summary);
+    }
+    return box;
+}
+
+function showCall(call) {
+    const target = $("detail");
+    const signature = JSON.stringify(call);
+    if (signature === detailSignature) return;
+    detailSignature = signature;
+    if (!call) return target.replaceChildren(element("p", "Select a session to inspect it.", "muted"));
+    const prior = target.querySelector(".transcripts");
+    const pinned = !prior || prior.scrollHeight - prior.scrollTop - prior.clientHeight < 32;
+    const previousTop = prior?.scrollTop ?? 0;
+    const nodes = [
+        element("h3", call.id + " · " + call.status),
+        element("p", call.device + " · " + call.browser + " · " + languageName[call.language] + " · " + age(call)),
+        element("p", "Started " + local(call.started) + " · Ended " + local(call.ended), "muted"),
+    ];
+    if (Object.keys(call.details).length) {
+        nodes.push(element("p", Object.entries(call.details).map(([k,v]) => k + " " + v).join(" · ")));
+    }
+    if (call.latencies_ms.length) {
+        const avg = call.latencies_ms.reduce((a,b) => a+b, 0) / call.latencies_ms.length;
+        nodes.push(element("p", "Mean transcript-to-audio time " + Math.round(avg) + " ms", "muted"));
+    }
+    nodes.push(element("h3", call.ended ? "Call transcript" : "Live transcript"));
+    const transcript = element("div", undefined, "scroll transcripts");
+    transcript.setAttribute("aria-label", call.ended ? "Call transcript" : "Live transcript");
+    for (const line of call.transcripts) {
+        const box = element("article", undefined, "utterance " + line.role);
+        const lineHeader = element("header");
+        lineHeader.append(element("strong", line.role === "agent" ? "Farmer Assist AI" : "Visitor"),
+            element("small", local(line.at) + " · " + languageName[line.language]));
+        box.append(lineHeader, element("p", line.text));
+        transcript.append(box);
+    }
+    if (!transcript.childNodes.length) {
+        transcript.append(element("p", call.consent ? "Waiting for speech." : "The visitor did not opt in to transcript sharing.", "muted"));
+    }
+    nodes.push(transcript, element("h3", "Agricultural activity"));
+    const events = element("div", undefined, "scroll");
+    events.append(...[...call.tools].reverse().map(source));
+    nodes.push(events);
+    if (call.ended) {
+        const button = element("button", "Delete saved session");
+        button.onclick = async () => {
+            if (!confirm("Permanently delete this saved session?")) return;
+            try {
+                await api("/history/" + encodeURIComponent(call.id), "DELETE");
+                saved = saved.filter(item => item.id !== call.id);
+                selected = undefined;
+                render();
+            } catch (error) { $("status").textContent = error.message; }
+        };
+        nodes.push(button);
+    }
+    target.replaceChildren(...nodes);
+    transcript.scrollTop = pinned ? transcript.scrollHeight : previousTop;
+}
+function render() {
+    if (!latest) return;
+    const {active, counts, sources} = latest;
+    const {calls=0, completed=0, seconds=0, failed=0, quota_or_busy=0} = counts;
+    const tiles = [
+        ["Active calls", active.length], ["Calls received", calls],
+        ["Average duration", completed ? wrapDuration(seconds / completed) : "—"],
+        ["Failed calls", failed], ["Quota or busy", quota_or_busy],
+        ["Verified tool results", (counts["result:ok"] || 0) + (counts["result:official_page"] || 0)],
+    ];
+    $("metrics").replaceChildren(...tiles.map(([label, value]) => {
+        const card = element("div", undefined, "card");
+        card.append(element("span", value, "value"), element("span", label, "metric-label"));
+        return card;
+    }));
+    showList($("active"), active, "No active callers.");
+    showList($("history"), visibleHistory(), "No matching saved sessions.");
+    showCall(active.find(call => call.id === selected) || saved.find(call => call.id === selected));
+    const bars = [...Object.entries(languageName).map(([key, name]) => [name, counts["language:" + key] || 0]),
+        ...Object.entries(toolName).map(([key, name]) => [name, counts["tool:" + key] || 0])];
+    const max = Math.max(1, ...bars.map(item => item[1]));
+    $("breakdown").replaceChildren(...bars.map(([name, value]) => {
+        const bar = element("div", undefined, "bar");
+        const meter = element("progress");
+        meter.setAttribute("aria-label", name);
+        meter.value = value;
+        meter.max = max;
+        bar.append(element("span", name), meter, element("span", value));
+        return bar;
+    }));
+    $("health").replaceChildren(...Object.values(sources).map(source));
+    showTopics([...active, ...saved]);
+}
+async function refresh() {
+    try {
+        latest = await api("/dashboard");
+        if (Date.now() > historyTick) {
+            saved = await api("/history");
+            historyTick = Date.now() + 5000;
+        }
+        if (!latest.active.some(call => call.id === selected) && !saved.some(call => call.id === selected)) {
+            selected = latest.active[0]?.id;
+        }
+        $("status").textContent = "Live • metrics since startup";
+        render();
+    } catch (error) {
+        $("status").textContent = error.message;
+    } finally {
+        setTimeout(refresh, 1200);
+    }
+}
+for (const id of ["search","language","category","date"]) $(id).oninput = render;
+$("export").onclick = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(visibleHistory(), null, 2)], {type:"application/json"}));
+    const link = element("a");
+    link.href = url;
+    link.download = "farmer-assist-ai-consented-calls.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+refresh();
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "source": "AP e-Crop / UPAg Standing-Crop Registry (Sandbox)",
+  "batchId": "ECROP-KHARIF-2026-041",
+  "updates": [
+    {
+      "districtId": "eluru",
+      "districtName": "Eluru",
+      "cropKey": "tomato",
+      "cropName": "Tomato",
+      "village": "Pothavarappadu",
+      "deltaAcres": 30
+    },
+    {
+      "districtId": "palnadu",
+      "districtName": "Palnadu",
+      "cropKey": "cotton",
+      "cropName": "Cotton",
+      "village": "Krosuru",
+      "deltaAcres": 45
+    },
+    {
+      "districtId": "eluru",
+      "districtName": "Eluru",
+      "cropKey": "paddy",
+      "cropName": "Paddy",
+      "village": "Agiripalli",
+      "deltaAcres": 25
+    }
+  ]
+}
