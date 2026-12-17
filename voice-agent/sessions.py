@@ -125,7 +125,8 @@ def _mirror_firebase(method, path, payload=None):
     def _send():
         try:
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
-            req = Request(url, data=body, method=method, headers={"Content-Type": "application/json"})
+            headers = {"Content-Type": "application/json", **firebase_sync.auth_headers()}
+            req = Request(url, data=body, method=method, headers=headers)
             with urlopen(req, timeout=4):
                 pass
         except (URLError, OSError, ValueError):
@@ -163,7 +164,8 @@ def history():
         rows = [json.loads(row[0]) for row in db.execute("SELECT data FROM calls ORDER BY ended DESC LIMIT 500")]
         if not rows and not os.getenv("AGRI_DATABASE"):
             try:
-                with urlopen(firebase_sync._endpoint("callHistory"), timeout=3) as resp:
+                req = Request(firebase_sync._endpoint("callHistory"), headers=firebase_sync.auth_headers())
+                with urlopen(req, timeout=3) as resp:
                     raw = json.loads(resp.read().decode("utf-8"))
                 if isinstance(raw, dict):
                     loaded = [v for v in raw.values() if isinstance(v, dict) and v.get("id") and v.get("ended")]

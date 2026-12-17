@@ -1402,6 +1402,33 @@ async function syncLiveWeatherAndSoil({ silent = false, districtId = selectedDis
   }
 }
 
+const DASHBOARD_PUBLIC_KEYS = [
+  "districtCrops",
+  "selectedDistrict",
+  "weather",
+  "soil",
+  "marketMeta",
+  "records",
+  "liveCall"
+];
+
+async function readDashboardState() {
+  if (!db) return null;
+  const entries = await Promise.all(
+    DASHBOARD_PUBLIC_KEYS.map(async (key) => [key, await db.readOnce(`/${key}`)])
+  );
+  return Object.fromEntries(entries);
+}
+
+async function writeDashboardSeed(seedObj) {
+  if (!db || !seedObj) return;
+  await Promise.all(
+    DASHBOARD_PUBLIC_KEYS.map((key) =>
+      db.writePath(`/${key}`, seedObj[key] === undefined ? null : seedObj[key])
+    )
+  );
+}
+
 async function resetDemoData() {
   setButtonLoading(els.btnResetDemo, true, "Resetting...");
   try {
@@ -1414,7 +1441,7 @@ async function resetDemoData() {
     renderRegionPills();
 
     if (db) {
-      await db.writePath("/", fresh);
+      await writeDashboardSeed(fresh);
     } else {
       renderAll(fresh);
     }
@@ -1537,26 +1564,43 @@ async function bootstrap() {
     }
 
     const existing = await Promise.race([
-      db.readOnce("/"),
+      readDashboardState(),
       new Promise((resolve) => setTimeout(() => resolve(null), 5000))
     ]);
 
-    if (!existing || !existing.selectedDistrict || !existing.farmers || !existing.soil) {
-      await db.writePath("/", seed);
+    if (!existing || (!existing.selectedDistrict && !existing.soil && !existing.weather)) {
+      await writeDashboardSeed(seed);
     } else {
-      const patch = {};
-      if (!existing.soil) patch.soil = seed.soil;
-      if (!existing.marketMeta) patch.marketMeta = seed.marketMeta;
-      if (!existing.farmers) patch.farmers = seed.farmers;
-      if (existing.districtCrops === undefined) patch.districtCrops = {};
-      if (existing.crops !== undefined) patch.crops = null;
-      if (existing.villages !== undefined) patch.villages = null;
-      if (Object.keys(patch).length > 0) {
-        await db.updatePath("/", patch);
+      const missingWrites = [];
+      for (const key of DASHBOARD_PUBLIC_KEYS) {
+        if (existing[key] === null || existing[key] === undefined) {
+          if (key === "records") continue;
+          missingWrites.push(db.writePath(`/${key}`, seed[key]));
+        }
+      }
+      if (missingWrites.length > 0) {
+        await Promise.all(missingWrites);
       }
     }
 
-    db.subscribe("/", renderAll);
+    const liveState = {
+      ...seed,
+      ...(existing || {})
+    };
+    let renderTimer = null;
+    const scheduleRender = () => {
+      if (renderTimer) return;
+      renderTimer = setTimeout(() => {
+        renderTimer = null;
+        renderAll({ ...liveState });
+      }, 16);
+    };
+    for (const key of DASHBOARD_PUBLIC_KEYS) {
+      db.subscribe(`/${key}`, (val) => {
+        liveState[key] = val === null && key === "districtCrops" ? {} : val;
+        scheduleRender();
+      });
+    }
   } catch (err) {
     els.syncModePill.textContent = "Offline / Local Baseline";
     els.syncModePill.className =

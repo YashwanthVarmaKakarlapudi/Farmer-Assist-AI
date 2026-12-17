@@ -1,11 +1,15 @@
 """Async Firebase Realtime Database REST client & 26-District AP Location Resolver for Farmer Assist AI."""
 import asyncio
 import difflib
+import json
+import logging
 import math
 import os
 import re
+import threading
 import time
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -13,6 +17,13 @@ import httpx
 DEFAULT_FIREBASE_URL = "https://agri-ivr-default-rtdb.asia-southeast1.firebasedatabase.app"
 GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search"
 INDIA = ZoneInfo("Asia/Kolkata")
+FIREBASE_SCOPES = (
+    "https://www.googleapis.com/auth/userinfo.email",
+    "https://www.googleapis.com/auth/firebase.database",
+)
+_CRED_LOCK = threading.Lock()
+_CRED_CACHE = {"raw": None, "creds": None}
+_LOGGER = logging.getLogger("uvicorn.error")
 
 OFFICIAL_CACP_MSP_2026_27 = {
     "paddy": 2441,
@@ -502,10 +513,64 @@ def _endpoint(path=""):
     return f"{base}/{clean}.json" if clean else f"{base}/.json"
 
 
+def _get_service_credentials():
+    raw = (os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON") or os.getenv("GOOGLE_APPLICATION_CREDENTIALS") or "").strip()
+    if not raw:
+        return None
+    with _CRED_LOCK:
+        if _CRED_CACHE["raw"] == raw:
+            return _CRED_CACHE["creds"]
+        creds = None
+        try:
+            from google.oauth2 import service_account
+
+            if raw.startswith("{"):
+                info = json.loads(raw)
+                creds = service_account.Credentials.from_service_account_info(info, scopes=FIREBASE_SCOPES)
+            else:
+                path = Path(raw)
+                if path.is_file():
+                    creds = service_account.Credentials.from_service_account_file(str(path), scopes=FIREBASE_SCOPES)
+        except Exception as err:
+            _LOGGER.warning("Could not load Firebase service account credentials (%s)", type(err).__name__)
+            creds = None
+        _CRED_CACHE["raw"] = raw
+        _CRED_CACHE["creds"] = creds
+        return creds
+
+
+def auth_headers():
+    """Return Bearer OAuth2 headers for Firebase RTDB when service account credentials are configured."""
+    creds = _get_service_credentials()
+    if not creds:
+        return {}
+    with _CRED_LOCK:
+        try:
+            if not creds.valid or not creds.token:
+                from google.auth.transport.requests import Request
+
+                creds.refresh(Request())
+            if creds.token:
+                return {"Authorization": f"Bearer {creds.token}"}
+        except Exception as err:
+            _LOGGER.warning("Firebase access token refresh failed (%s)", type(err).__name__)
+    return {}
+
+
+async def async_auth_headers():
+    creds = _get_service_credentials()
+    if not creds:
+        return {}
+    if creds.valid and creds.token:
+        return {"Authorization": f"Bearer {creds.token}"}
+    return await asyncio.to_thread(auth_headers)
+
+
 async def rtdb_get(path=""):
     try:
+        headers = await async_auth_headers()
         async with httpx.AsyncClient(timeout=5, trust_env=False) as client:
-            res = await client.get(_endpoint(path))
+            res = await client.get(_endpoint(path), headers=headers)
             res.raise_for_status()
             return res.json()
     except (httpx.HTTPError, ValueError, OSError):
@@ -514,8 +579,9 @@ async def rtdb_get(path=""):
 
 async def rtdb_put(path, payload):
     try:
+        headers = await async_auth_headers()
         async with httpx.AsyncClient(timeout=5, trust_env=False) as client:
-            res = await client.put(_endpoint(path), json=payload)
+            res = await client.put(_endpoint(path), json=payload, headers=headers)
             res.raise_for_status()
             return True
     except (httpx.HTTPError, ValueError, OSError):
@@ -524,8 +590,9 @@ async def rtdb_put(path, payload):
 
 async def rtdb_post(path, payload):
     try:
+        headers = await async_auth_headers()
         async with httpx.AsyncClient(timeout=5, trust_env=False) as client:
-            res = await client.post(_endpoint(path), json=payload)
+            res = await client.post(_endpoint(path), json=payload, headers=headers)
             res.raise_for_status()
             body = res.json()
             return body.get("name") if isinstance(body, dict) else None
@@ -542,9 +609,10 @@ async def increment_district_crop_voice_acres(district_id, crop_key, delta_acres
         return None
     url = _endpoint(f"districtCrops/{did}/{ckey}")
     try:
+        auth = await async_auth_headers()
         async with httpx.AsyncClient(timeout=5, trust_env=False) as client:
             for _ in range(4):
-                get_res = await client.get(url, headers={"X-Firebase-ETag": "true"})
+                get_res = await client.get(url, headers={**auth, "X-Firebase-ETag": "true"})
                 get_res.raise_for_status()
                 etag = get_res.headers.get("ETag")
                 current = get_res.json()
@@ -560,7 +628,7 @@ async def increment_district_crop_voice_acres(district_id, crop_key, delta_acres
                     "voiceAcres": voice_acres,
                     "lastUpdated": int(time.time() * 1000),
                 }
-                headers = {"If-Match": etag} if etag else {}
+                headers = {**auth, **({"If-Match": etag} if etag else {})}
                 put_res = await client.put(url, json=next_payload, headers=headers)
                 if put_res.status_code == 412:
                     await asyncio.sleep(0.05)

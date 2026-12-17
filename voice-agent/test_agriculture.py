@@ -203,6 +203,19 @@ class AdminTests(unittest.TestCase):
             self.assertEqual(client.delete("/history/" + consented["id"]).status_code, 200)
             self.assertEqual(client.get("/history").json(), [])
 
+    def test_firebase_service_account_auth_headers(self):
+        with patch.dict(os.environ, {"FIREBASE_SERVICE_ACCOUNT_JSON": ""}):
+            firebase_sync._CRED_CACHE.update({"raw": None, "creds": None})
+            self.assertEqual(firebase_sync.auth_headers(), {})
+
+        fake_creds = SimpleNamespace(valid=True, token="test-oauth-token")
+        with patch.dict(os.environ, {"FIREBASE_SERVICE_ACCOUNT_JSON": '{"type":"service_account","project_id":"demo"}'}), \
+             patch("google.oauth2.service_account.Credentials.from_service_account_info", return_value=fake_creds) as loader:
+            firebase_sync._CRED_CACHE.update({"raw": None, "creds": None})
+            self.assertEqual(firebase_sync.auth_headers(), {"Authorization": "Bearer test-oauth-token"})
+            loader.assert_called_once()
+        firebase_sync._CRED_CACHE.update({"raw": None, "creds": None})
+
 
 class LiveCallTests(unittest.IsolatedAsyncioTestCase):
     async def test_done_speaking_flushes_audio_without_ending_call(self):
